@@ -1,9 +1,10 @@
-import { useRef } from 'react'
+import { useLayoutEffect, useRef } from 'react'
 import type { Track } from '@shared/domain'
 import { TrackRow } from './TrackRow'
 import { StateBlock } from './StateBlock'
-import { useVisibleRange, VIRTUALIZE_FROM } from './useVisibleRange'
+import { scrollParent, useVisibleRange, VIRTUALIZE_FROM } from './useVisibleRange'
 import { useRowHeight } from './useRowHeight'
+import type { TrackFind } from './useTrackFind'
 
 
 interface Props {
@@ -18,6 +19,7 @@ interface Props {
   downloadedIds?: Set<string>
   onDownload?: (track: Track) => void
   onSimilar?: (track: Track) => void
+  find?: TrackFind
 }
 
 /** The shared list body, including 2m's loading / empty / error states. */
@@ -32,7 +34,8 @@ export function TrackList({
   onToggleLike,
   downloadedIds,
   onDownload,
-  onSimilar
+  onSimilar,
+  find
 }: Props): JSX.Element {
   const ref = useRef<HTMLDivElement>(null)
   // Высота строки зависит от выбранной плотности, поэтому она не константа.
@@ -40,6 +43,22 @@ export function TrackList({
   // A library runs to thousands of tracks; only the visible ones are rendered.
   const virtual = tracks.length > VIRTUALIZE_FROM
   const { start, end } = useVisibleRange(tracks.length, rowHeight, ref, virtual)
+  const target = find?.currentIndex
+  const revision = find?.revision
+
+  useLayoutEffect(() => {
+    const list = ref.current
+    if (!list || target == null || target < 0 || target >= tracks.length) return
+    const scroller = scrollParent(list)
+    const listTop = list.getBoundingClientRect().top - scroller.getBoundingClientRect().top + scroller.scrollTop
+    // Row positions are known even when their DOM nodes do not exist yet.
+    // Centre the row between the floating title bar and playback dock.
+    const style = getComputedStyle(scroller)
+    const topInset = parseFloat(style.paddingTop) || 0
+    const bottomInset = parseFloat(style.paddingBottom) || 0
+    const centre = (scroller.clientHeight + topInset - bottomInset) / 2
+    scroller.scrollTo({ top: Math.max(0, listTop + target * rowHeight - centre + rowHeight / 2), behavior: 'instant' })
+  }, [target, revision, rowHeight, tracks.length])
 
   if (loading && tracks.length === 0) return <StateBlock kind="loading" title="Загружаем…" />
   // If there's an error, TopBar will display it. We just show empty state if we have no data.
@@ -57,6 +76,8 @@ export function TrackList({
             index={index}
             active={track.id === activeId}
             playing={playing}
+            findMatch={find?.matchIndices.has(index)}
+            findCurrent={index === target}
             onPlay={() => onPlay(index)}
             onToggleLike={() => onToggleLike(track)}
             downloaded={downloadedIds?.has(track.id)}

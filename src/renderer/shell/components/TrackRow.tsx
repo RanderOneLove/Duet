@@ -18,6 +18,8 @@ interface Props {
   onDownload?: () => void
   /** Omitted where a detour into similar tracks makes no sense. */
   onSimilar?: () => void
+  findMatch?: boolean
+  findCurrent?: boolean
 }
 
 /** A row from wireframe 2b: index, cover, title, service badge, like, length. */
@@ -30,12 +32,14 @@ export function TrackRow({
   onToggleLike,
   downloaded,
   onDownload,
-  onSimilar
+  onSimilar,
+  findMatch,
+  findCurrent
 }: Props): JSX.Element {
   const jamGuest = useContext(JamGuestContext)
   return (
     <div
-      className={`trackrow ${active ? 'trackrow--active' : ''} ${track.available ? '' : 'trackrow--off'}`}
+      className={`trackrow ${active ? 'trackrow--active' : ''} ${track.available ? '' : 'trackrow--off'} ${findMatch ? 'trackrow--find' : ''} ${findCurrent ? 'trackrow--find-current' : ''}`}
       onDoubleClick={
         track.available
           ? active
