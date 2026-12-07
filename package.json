@@ -12,7 +12,8 @@
     "preview": "electron-vite preview",
     "dist": "npm run build && electron-builder --win",
     "release": "npm run build && electron-builder --win --publish always",
-    "perf": "node scripts/perf.mjs"
+    "perf": "node scripts/perf.mjs",
+    "test:find": "node scripts/test-find.mjs"
   },
   "dependencies": {
     "@toil/vk-audio": "^0.0.10",

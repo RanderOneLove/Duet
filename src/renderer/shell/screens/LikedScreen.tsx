@@ -1,8 +1,10 @@
 import { useState } from 'react'
 import type { Track } from '@shared/domain'
 import { TrackList } from '../components/TrackList'
+import { TrackFindBar } from '../components/TrackFindBar'
+import { useTrackFind } from '../components/useTrackFind'
 import { useFiltered, type ServiceFilter } from '../useServiceFilter'
-import { Download, Play, Shuffle, Update } from '../../shared/Icons'
+import { Download, Play, Search, Shuffle, Update } from '../../shared/Icons'
 
 interface Props {
   /** Выбор сервиса общий на всё окно и приходит из титульной строки. */
@@ -22,6 +24,10 @@ interface Props {
 /** Wireframe 2b: liked tracks from both services in one list. */
 export function LikedScreen(props: Props): JSX.Element {
   const filteredTracks = useFiltered(props.tracks, props.filter)
+  const find = useTrackFind(props.tracks)
+  // Find always covers both services. Restore the existing service view on close;
+  // playback actions keep their original collection and index mapping.
+  const displayedTracks = find.open ? props.tracks : filteredTracks
   const [refreshing, setRefreshing] = useState(false)
 
   /*
@@ -106,10 +112,14 @@ export function LikedScreen(props: Props): JSX.Element {
               {refreshing ? <span className="spinner" /> : <Update size={14} />}
               {refreshing ? 'Обновляем…' : 'Обновить'}
             </button>
+            <button className="pill pill--outline" onClick={find.show} title="Найти в списке (Ctrl+F)">
+              <Search size={14} /> Найти в списке
+            </button>
           </div>
         </div>
       </div>
 
+      <TrackFindBar find={find} scope="Поиск по всей коллекции VK и Яндекса" />
       <div className="tracklist-header muted">
         <span className="tracklist-header__index">#</span>
         <span className="tracklist-header__title">НАЗВАНИЕ</span>
@@ -118,10 +128,11 @@ export function LikedScreen(props: Props): JSX.Element {
       </div>
       <TrackList
         {...props}
-        tracks={filteredTracks}
+        tracks={displayedTracks}
+        find={find}
         downloadedIds={props.downloadedIds}
         onDownload={props.onDownload}
-        onPlay={(index) => playTrack(filteredTracks[index])}
+        onPlay={(index) => playTrack(displayedTracks[index])}
         emptyTitle="Тут пока пусто"
         emptyHint="Лайкните треки в сервисе — они появятся здесь."
       />

@@ -2,6 +2,9 @@ import { useState } from 'react'
 import type { ServiceId, Track } from '@shared/domain'
 import { ServiceBadge } from '../../shared/ServiceLogo'
 import { TrackList } from '../components/TrackList'
+import { TrackFindBar } from '../components/TrackFindBar'
+import { useTrackFind } from '../components/useTrackFind'
+import { Search } from '../../shared/Icons'
 import { Back, Check, Download, Play, PlaylistAdd, Shuffle } from '../../shared/Icons'
 import { Cover } from '../components/Cover'
 
@@ -60,6 +63,7 @@ export function PlaylistScreen({
   saveAs
 }: Props): JSX.Element {
   const [saved, setSaved] = useState<'нет' | 'идёт' | 'да'>('нет')
+  const find = useTrackFind(tracks)
 
   /*
    * Треки уезжают в плейлист целиком, а не ссылкой на подборку: она собрана
@@ -98,6 +102,9 @@ export function PlaylistScreen({
           </div>
         </div>
         <div className="screen__actions">
+          <button className="pill pill--outline" onClick={find.show} title="Найти в списке (Ctrl+F)">
+            <Search size={14} /> Найти в списке
+          </button>
           <button className="pill" disabled={tracks.length === 0} onClick={() => onPlay(0)}>
             <Play size={14} /> Слушать
           </button>
@@ -145,7 +152,9 @@ export function PlaylistScreen({
         </div>
       </div>
 
+      <TrackFindBar find={find} scope="Поиск в этом списке" />
       <TrackList
+        find={find}
         tracks={tracks}
         loading={loading}
         activeId={activeId}

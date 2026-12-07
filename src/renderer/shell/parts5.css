@@ -170,7 +170,7 @@
 }
 
 .trackrow {
-  height: 54px;
+  height: var(--row-h, 52px);
   box-sizing: border-box;
 }
 
